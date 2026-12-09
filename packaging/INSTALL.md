@@ -13,8 +13,10 @@ sudo -u zeropfin zeropfin setup
 Then open `http://<pi-hostname>.local:8080/` in Safari and pair.
 
 The bundle contains:
-- `zeropfin_<version>_armhf.deb`, with the Zeropfin daemon, the web remote and a ZeroPlay build
-  that includes the control-mode status extensions, installed at `/usr/lib/zeropfin/zeroplay`.
+- `zeropfin_<version>_armhf.deb`, with the Zeropfin daemon, the web remote and a build of
+  [ZeroPlay](https://github.com/HorseyofCoursey/zeroplay) by HorseyofCoursey and contributors,
+  the player that does the actual decoding and display, with Zeropfin's control-mode extensions,
+  installed at `/usr/lib/zeropfin/zeroplay`.
 - `setup.sh`, which checks the bundle and installs the package with apt so dependencies are
   resolved.
 - `SHA256SUMS`.

@@ -4,7 +4,7 @@
 
 | Component | Where | License |
 |---|---|---|
-| ZeroPlay, built from tecncr/zeroplay (fork of HorseyofCoursey/zeroplay with control-mode extensions) | `/usr/lib/zeropfin/zeroplay`; license text in `/usr/share/doc/zeropfin/zeroplay-LICENSE` | MIT |
+| [ZeroPlay](https://github.com/HorseyofCoursey/zeroplay) by HorseyofCoursey and contributors, built from tecncr/zeroplay (upstream plus Zeropfin's control-mode extensions) | `/usr/lib/zeropfin/zeroplay`; license text in `/usr/share/doc/zeropfin/zeroplay-LICENSE` | MIT, © 2026 HorseyofCoursey |
 | Inter variable font (Latin, Latin Extended) via @fontsource-variable/inter 5.3.0 | `usr/share/zeropfin/web/assets/inter-*.woff2` | SIL Open Font License 1.1 — full text in `usr/share/zeropfin/web/licenses/Inter-OFL.txt` |
 | Alpine.js (@alpinejs/csp 3.17.5) | bundled in `assets/index-*.js` | MIT, © Caleb Porzio and contributors |
 | Tailwind CSS 4.3.5 (generated CSS only) | `assets/style-*.css` | MIT, © Tailwind Labs, Inc. |

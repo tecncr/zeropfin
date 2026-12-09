@@ -79,6 +79,24 @@ steal a session cookie; use WPA2/3 or a TLS reverse proxy. See [docs/security.md
 [Hardware test report](docs/hardware-test-report.md) · [Plan](docs/implementation-plan.md) ·
 [ADRs](docs/adr/)
 
+## Acknowledgments
+Zeropfin stands on [ZeroPlay](https://github.com/HorseyofCoursey/zeroplay) by
+[HorseyofCoursey](https://github.com/HorseyofCoursey) and its
+[contributors](https://github.com/HorseyofCoursey/zeroplay/graphs/contributors). ZeroPlay does all
+the heavy lifting: hardware H.264 decoding through V4L2 on the BCM2835, DRM/KMS output that works
+on a composite CRT, ALSA audio and A/V sync, and the `--control` mode Zeropfin drives. Without it,
+video playback on a 256 MiB Pi 1 would not be possible, and Zeropfin would be little more than a
+Jellyfin browser. Zeropfin only adds a small, backward-compatible control-mode extension
+([docs/zeroplay-control-extensions.md](docs/zeroplay-control-extensions.md)), kept as a single
+commit on top of upstream in [tecncr/zeroplay](https://github.com/tecncr/zeroplay) so it can be
+offered back. ZeroPlay is MIT-licensed, © 2026 HorseyofCoursey.
+
+Thanks also to [Jellyfin](https://jellyfin.org), [Inter](https://rsms.me/inter/) by Rasmus
+Andersson, [Alpine.js](https://alpinejs.dev), [Tailwind CSS](https://tailwindcss.com),
+[GNU libmicrohttpd](https://www.gnu.org/software/libmicrohttpd/), [curl](https://curl.se),
+[cJSON](https://github.com/DaveGamble/cJSON), [FFmpeg](https://ffmpeg.org) and the
+[Raspbian](https://www.raspbian.org) project, whose ARMv6 archive makes honest Pi 1 builds possible.
+
 ## License
 MIT; see [LICENSE](LICENSE). Third-party components: [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
 

@@ -1,5 +1,9 @@
 # ZeroPlay control-mode extensions (proposed upstream change)
 
+[ZeroPlay](https://github.com/HorseyofCoursey/zeroplay), by HorseyofCoursey and contributors, is
+the player Zeropfin is built around: it does all the decoding, display and audio work. The changes
+below are deliberately small additions to its existing control mode, meant to be offered upstream.
+
 Location: `tecncr/zeroplay`, branch `feat/control-status-events`: a single commit (`0c33c74`)
 rebased onto upstream `7e2b5bb` (no merge commits, so it can be proposed upstream as-is).
 Files: `src/main.c`, `README.md`. Compiles against Raspbian Trixie's FFmpeg (ARMv6, in

@@ -37,8 +37,11 @@ done
   echo "License: MIT"
   echo
   echo "Files: usr/lib/zeropfin/zeroplay"
-  echo "Comment: ZeroPlay (https://github.com/HorseyofCoursey/zeroplay) built from the"
-  echo " tecncr/zeroplay fork with control-mode status extensions, commit ${ZEROPLAY_COMMIT:-unknown}."
+  echo "Copyright: 2026 HorseyofCoursey and the ZeroPlay contributors"
+  echo "Comment: ZeroPlay (https://github.com/HorseyofCoursey/zeroplay), which does the actual"
+  echo " video decoding, display and audio, built from the tecncr/zeroplay fork (upstream plus"
+  echo " Zeropfin's control-mode extensions), commit ${ZEROPLAY_COMMIT:-unknown}."
+  echo " Full license text in /usr/share/doc/zeropfin/zeroplay-LICENSE."
   echo "License: MIT"
   echo
   echo "Files: usr/share/zeropfin/web/assets/inter-*"
