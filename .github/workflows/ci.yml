@@ -13,7 +13,7 @@ env:
   # Patched ZeroPlay bundled in the .deb: tecncr/zeroplay, branch
   # feat/control-status-events (control-mode status extensions, docs/adr/0002).
   ZEROPLAY_REPO: tecncr/zeroplay
-  ZEROPLAY_REF: 49a8ca4f180610644cec3f3f40c4239217fd8652
+  ZEROPLAY_REF: 0c33c747e5acf296f58f9a29073263b68bb4a9f8
 
 jobs:
   host:

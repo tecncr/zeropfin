@@ -1,8 +1,10 @@
 # ZeroPlay control-mode extensions (proposed upstream change)
 
-Location: `~/Projects/zeroplay`, branch `feat/control-status-events` (uncommitted working tree),
-based on upstream `0347d99`. Files: `src/main.c`, `README.md`. Compiles against Raspbian Trixie's
-FFmpeg (ARMv6, in `scripts/build-armv6.sh --zeroplay`). **Not yet run on a Pi.**
+Location: `tecncr/zeroplay`, branch `feat/control-status-events`: a single commit (`0c33c74`)
+rebased onto upstream `7e2b5bb` (no merge commits, so it can be proposed upstream as-is).
+Files: `src/main.c`, `README.md`. Compiles against Raspbian Trixie's FFmpeg (ARMv6, in
+`scripts/build-armv6.sh --zeroplay`). Zeropfin 0.0.1 shipped the earlier `49a8ca4`, the same change
+on top of upstream `0347d99`, which runs on a Pi 1B.
 
 All additions are backward compatible: existing commands and the `ready`/`ended` events are
 unchanged, new output appears only on request, and unknown commands were already ignored.
@@ -10,7 +12,7 @@ unchanged, new output appears only on request, and unknown commands were already
 | Command | Reply / effect |
 |---|---|
 | `status` | `status <idle\|playing\|paused\|image> <positionMs> <durationMs>` — position is the PTS of the last presented frame (`current_pts`); `durationMs` 0 when unknown |
-| `events on` / `events off` | `events on` / `events off`; while on, every `load`/`loadloop`/`loadat` is acknowledged with `loaded <durationMs>` or `error load` |
+| `events on` / `events off` | `events on` / `events off`; while on, every `load`/`loadloop`/`loadp`/`loadploop`/`loadat` is acknowledged with `loaded <durationMs>` or `error load` |
 | `loadat <positionMs> <path>` | like `load`, starting at the given position (control mode otherwise applies the global `--pos` to every clip) |
 
 Why: without these, a controller cannot tell a failed load from a slow one, cannot report a
