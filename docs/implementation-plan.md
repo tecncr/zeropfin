@@ -26,7 +26,7 @@ Legend: ✅ done and tested on host · 🟡 done, verified only in emulation/moc
 
 ## Slice 4 — web remote, packaging, CI ✅ / 🟡
 - ✅ Vite 8 + Tailwind 4 + Alpine CSP UI; Inter self-hosted; palette enforced; 33.5 KiB gzip JS+CSS
-- ✅ vitest units; Chromium e2e at iPhone and desktop sizes with screenshots and runtime design audit
+- ✅ vitest units; Chromium e2e at phone and desktop sizes with screenshots and runtime design audit
 - ✅ ARMv6 build in a Raspbian Trixie armhf rootfs (qemu, `QEMU_CPU=arm1176` tests, ELF checks) 🟡
 - ✅ Release bundle: armhf `.deb` (bundled patched ZeroPlay, `dpkg-shlibdeps` dependencies, maintainer scripts) + zip with `setup.sh`; install/purge tested in a fresh Raspbian container; content checks
 - ✅ Tag-driven GitHub releases (0.0.1)
@@ -35,7 +35,7 @@ Legend: ✅ done and tested on host · 🟡 done, verified only in emulation/moc
 
 ## Slice 5 — HTTPS remote ✅ (host) / 🟡 (Pi)
 - ✅ Optional HTTPS via libmicrohttpd + GnuTLS (`tls_cert_file`, `tls_key_file`, `tls_server_name`); startup refuses bad setups; Secure cookie, https-only Origin; integration-tested with generated certificates (ADR 0008)
-- ⬜ TLS handshake cost and polling latency on the Pi 1B with iPhone Safari
+- ⬜ TLS handshake cost and polling latency on the Pi 1B with a phone browser
 
 ## Next milestones
 1. Run the hardware checklist (`docs/hardware-test-report.md`) on the 256 MiB Pi 1B; fill `docs/hardware.md`.

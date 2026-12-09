@@ -31,7 +31,7 @@ CPU. This report records sessions on real hardware: fill in one section per sess
 |---|---|---|---|---|
 | H1 | Install | `sudo ./setup.sh` from the release zip on a fresh Trixie Lite 32-bit | apt resolves all dependencies; service active; `readelf -A /usr/bin/zeropfin` shows `v6`; `ldd` finds every library for `zeropfin` and `/usr/lib/zeropfin/zeroplay` | |
 | H2 | Setup | `sudo -u zeropfin zeropfin setup` | token stored 0600; password not on disk (`grep -r` for it fails) | |
-| H3 | Pairing | Safari → Show code on TV, and `zeropfin pair` | code readable on the CRT; pairing works; wrong code rejected | |
+| H3 | Pairing | phone browser → Show code on TV, and `zeropfin pair` | code readable on the CRT; pairing works; wrong code rejected | |
 | H4 | Composite picture | play the known-good H.264 file | correct aspect, no tearing/flash between items | |
 | H5 | Analog audio | same | audible, in sync (clap test at start and after 30 min) | |
 | H6 | Pause/resume | 5× each | resumes from the same frame; position correct ±1 s | |
@@ -42,7 +42,7 @@ CPU. This report records sessions on real hardware: fill in one section per sess
 | H11 | Replacement | start B while A plays | A reported stopped once; B plays | |
 | H12 | Crash | `sudo pkill -9 zeroplay` during playback | UI shows error; Jellyfin not marked played; player back to `ready` | |
 | H13 | Service restart | `systemctl restart zeropfin` while playing | clean stop report; sessions survive; UI recovers | |
-| H14 | Safari sleep | lock the phone 10 min during playback, unlock | playback continued on the Pi; UI resyncs within 2 s | |
+| H14 | Browser sleep | lock the phone 10 min during playback, unlock | playback continued on the Pi; UI resyncs within 2 s | |
 | H15 | Wi-Fi loss (phone) | toggle phone Wi-Fi | "Can't reach the receiver" banner, recovers | |
 | H16 | Jellyfin loss | stop Jellyfin during playback | playback continues from buffer, then stalls/errors visibly; reports fail quietly; recovers on restart | |
 | H17 | 2-hour endurance | play a ≥2 h H.264 file | completes; no audio drift; no OOM; stats below | |

@@ -4,7 +4,7 @@ Zeropfin turns a Raspberry Pi 1 / Zero with a composite CRT into a Jellyfin play
 A phone browser is the remote; the Pi fetches and plays the media itself through ZeroPlay.
 
 ```text
-Safari (static HTML/CSS/JS, same origin)
+Phone browser (static HTML/CSS/JS, same origin)
    │  HTTP :8080, or HTTPS only (MHD + GnuTLS) — pairing cookie + CSRF; JSON; polling
    ▼
 zeropfin daemon (C11) ─────────────── Jellyfin REST (libcurl, MediaBrowser Authorization header)

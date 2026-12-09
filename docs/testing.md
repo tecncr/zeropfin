@@ -44,12 +44,12 @@ pnpm check:design    # static QA: Inter bundled + license, no remote loads, no g
                      # palette = grays/black/white/blue, no tooltips/inline scripts/styles
 ZEROPFIN_BUILD=../build CHROMIUM=/usr/bin/chromium-browser pnpm e2e
 ```
-`pnpm e2e` starts `scripts/dev-stack.py` and drives Chromium at iPhone size (390×844, touch) and
+`pnpm e2e` starts `scripts/dev-stack.py` and drives Chromium at phone size (390×844, touch) and
 desktop size (1440×900): pairing, home, infinite scroll, search, incompatible item, play/pause/+30 s,
 tab hidden/visible polling, reload restores state, mini player, series/seasons; computed-style
 audit (palette, gradients, `title` attributes, Inter loaded), focus visibility, CSP violations,
 cross-origin requests. Screenshots land in `docs/screenshots/`.
-**This is Chromium, not WebKit**: real iPhone Safari is covered by the hardware sessions in
+**This is Chromium only**: real phone browsers are covered by the hardware sessions in
 `hardware-test-report.md`.
 
 ## ARMv6

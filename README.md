@@ -3,10 +3,10 @@
 A tiny Jellyfin playback receiver for the original **Raspberry Pi 1 Model B (256 MiB)** and
 **Raspberry Pi Zero / Zero W**, driving a composite CRT through
 [ZeroPlay](https://github.com/HorseyofCoursey/zeroplay). Your phone is the remote: open the Pi's
-web page in Safari, browse your Jellyfin library, and the Pi fetches and plays the video itself.
+web page in your phone's browser, browse your Jellyfin library, and the Pi fetches and plays the video itself.
 The phone never carries the stream.
 
-| iPhone — Home | Now Playing | Details (desktop) |
+| Phone — Home | Now Playing | Details (desktop) |
 |---|---|---|
 | ![Home](docs/screenshots/iphone-home.png) | ![Now playing](docs/screenshots/iphone-now-playing.png) | ![Details](docs/screenshots/desktop-item.png) |
 
@@ -47,7 +47,7 @@ unzip zeropfin-<version>-armhf.zip && cd zeropfin-<version>
 sudo ./setup.sh                      # apt-get install ./zeropfin_<version>_armhf.deb
 sudo -u zeropfin zeropfin setup        # Jellyfin URL + account; stores only a token
 ```
-Then open `http://<pi>.local:8080/` in Safari and pair (**Show code on TV**, or
+Then open `http://<pi>.local:8080/` in your phone's browser and pair (**Show code on TV**, or
 `sudo -u zeropfin zeropfin pair`). For HTTPS with your own certificate, set `tls_cert_file`,
 `tls_key_file` and `tls_server_name` ([docs/deployment.md](docs/deployment.md#https)).
 

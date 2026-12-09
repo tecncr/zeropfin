@@ -13,5 +13,5 @@ Status: accepted (2026-11-18)
   other color utilities cannot compile. `scripts/design-check.mjs` (static) and `tests/e2e.mjs`
   (computed styles in a browser) fail on gradients, non-palette colors, tooltips, remote loads.
 - Hash routing (`#/item/<id>`), polling (1 s active / 5 s idle / paused while hidden / backoff to
-  30 s), daemon is the source of truth so Safari reloads and tab suspension are harmless.
+  30 s), daemon is the source of truth so browser reloads and background-tab suspension are harmless.
 - Dark appearance only (no theme toggle).

@@ -54,9 +54,9 @@ On GitHub, pushing a tag `x.y.z` (or `vx.y.z`) runs the same steps and publishes
 ## 3. Pair a phone
 
 Open `http://<pi-hostname>.local:8080/` (or the IP; with [HTTPS](#https),
-`https://<tls_server_name>:<port>/`) in Safari. Either tap **Show code on TV**, or run
+`https://<tls_server_name>:<port>/`) in your phone's browser. Either tap **Show code on TV**, or run
 `sudo -u zeropfin zeropfin pair` over SSH, and type the code. Manage remotes with
-`zeropfin sessions` / `zeropfin revoke <id|all>`. Optional: Safari → Share → Add to Home Screen.
+`zeropfin sessions` / `zeropfin revoke <id|all>`. Optional: add it to your home screen from the browser's menu.
 
 ## HTTPS
 
@@ -66,7 +66,7 @@ as its dependency, so nothing else runs on the Pi. With HTTPS on, the port speak
 is no plain-HTTP listener and no redirect.
 
 1. Pick a name such as `tv.example.org` and make it resolve to the Pi on your LAN (router or local
-   DNS; an iPhone cannot use `/etc/hosts`). The certificate must cover that name; a wildcard like
+   DNS; phones cannot use `/etc/hosts`). The certificate must cover that name; a wildcard like
    `*.example.org` works. An ECDSA P-256 key makes handshakes cheaper on a Pi 1 than RSA.
 2. Install the certificate (with any intermediates, leaf first) and the **unencrypted** key:
    ```sh
@@ -91,8 +91,8 @@ certificate that does not cover `tls_server_name`. Expired or not-yet-valid cert
 a warning, because a Pi 1 has no clock battery and may boot with the wrong time.
 
 After renewing the certificate, copy the new files and run `sudo systemctl restart zeropfin`
-(this stops playback). For a self-signed or private CA, install and trust the CA on the iPhone
-(Settings → General → About → Certificate Trust Settings).
+(this stops playback). For a self-signed or private CA, install the CA certificate on the phone and mark it as
+trusted in the phone's security settings.
 
 **Port 443** needs a privilege that unprivileged users lack. Either keep 8443, or add a drop-in
 with `sudo systemctl edit zeropfin`:
@@ -117,7 +117,7 @@ zeropfin` also deletes `/var/lib/zeropfin` (credentials, paired remotes). The sy
 | Page does not load from the phone | `systemctl status zeropfin`; firewall; same subnet; `listen_address` |
 | `421 Misdirected request` | you used a host name not in `allowed_hosts` (or not `tls_server_name`) |
 | Service does not start after enabling HTTPS | `journalctl -u zeropfin`: the `HTTPS:` line names the problem (missing setting, key permissions, key/certificate mismatch, name not covered) |
-| Safari: "This connection is not private" | the name you typed is not covered by the certificate, the chain lacks intermediates, the CA is not trusted on the phone, or the Pi's clock is wrong |
+| Browser certificate warning ("connection is not private") | the name you typed is not covered by the certificate, the chain lacks intermediates, the CA is not trusted on the phone, or the Pi's clock is wrong |
 | `Forbidden: this receiver only accepts LAN clients` | client address not private; add `allowed_networks` |
 | "Jellyfin isn't set up" | `sudo -u zeropfin zeropfin setup`, then it reloads automatically |
 | "Jellyfin rejected the stored access token" | token revoked in Jellyfin's Devices page: run setup again |

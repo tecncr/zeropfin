@@ -10,7 +10,7 @@ sudo ./setup.sh
 sudo -u zeropfin zeropfin setup
 ```
 
-Then open `http://<pi-hostname>.local:8080/` in Safari and pair. To serve the remote over HTTPS
+Then open `http://<pi-hostname>.local:8080/` in your phone's browser and pair. To serve the remote over HTTPS
 with your own certificate, see "HTTPS" in `/usr/share/doc/zeropfin/deployment.md`.
 
 The bundle contains:
