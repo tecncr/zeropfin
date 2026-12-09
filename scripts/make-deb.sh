@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Build zeropfin_<version>_armhf.deb. Runs INSIDE the Raspbian armhf build
-# container (scripts/build-armv6.sh --package) so dpkg-shlibdeps resolves the
-# exact Raspberry Pi OS runtime packages both binaries link against.
+# Build zeropfin_<version>_<arch>.deb (armhf or arm64). Runs INSIDE the build
+# container of that architecture (scripts/build-pi.sh --package) so
+# dpkg-shlibdeps resolves the exact runtime packages both binaries link against.
 #
 # Inputs:  /out/zeropfin, /out/zeroplay (patched fork build), /src (this repo,
 #          with web/dist already built), env DEB_VERSION, ZF_COMMIT, ZEROPLAY_COMMIT
-# Output:  /out/zeropfin_${DEB_VERSION}_armhf.deb
+# Output:  /out/zeropfin_${DEB_VERSION}_<arch>.deb
 set -euo pipefail
+ARCH="$(dpkg --print-architecture)"
 : "${DEB_VERSION:?}"
 SRC=/src
 OUT=/out
@@ -62,16 +63,23 @@ EOF
 # Runtime dependencies from the real ELF NEEDED entries of both binaries.
 work="$(mktemp -d)"
 mkdir -p "$work/debian"
-printf 'Source: zeropfin\n\nPackage: zeropfin\nArchitecture: armhf\n' > "$work/debian/control"
+printf 'Source: zeropfin\n\nPackage: zeropfin\nArchitecture: %s\n' "$ARCH" > "$work/debian/control"
 shlibs="$(cd "$work" && dpkg-shlibdeps -O "$pkg/usr/bin/zeropfin" "$pkg/usr/lib/zeropfin/zeroplay" 2>/dev/null |
   sed -n 's/^shlibs:Depends=//p')"
 [ -n "$shlibs" ] || { echo "dpkg-shlibdeps produced no dependencies" >&2; exit 1; }
 
+if [ "$ARCH" = arm64 ]; then
+  summary="Jellyfin playback receiver for 64-bit Raspberry Pi with a web remote"
+  blurb=" Zeropfin turns a Raspberry Pi Zero 2 W, 3 or 4 on a 64-bit OS into a Jellyfin"
+else
+  summary="Jellyfin playback receiver for Raspberry Pi 1 / Zero with a web remote"
+  blurb=" Zeropfin turns a Raspberry Pi 1 / Zero (or a later Pi on a 32-bit OS) into a Jellyfin"
+fi
 mkdir -p "$pkg/DEBIAN"
 cat > "$pkg/DEBIAN/control" <<EOF
 Package: zeropfin
 Version: ${DEB_VERSION}
-Architecture: armhf
+Architecture: ${ARCH}
 Maintainer: Zeropfin maintainers <zeropfin@users.noreply.github.com>
 Depends: ${shlibs}, adduser
 Recommends: systemd
@@ -79,8 +87,8 @@ Section: video
 Priority: optional
 Homepage: https://github.com/tecncr/zeropfin
 Installed-Size: $(du -sk "$pkg" | cut -f1)
-Description: Jellyfin playback receiver for Raspberry Pi 1 / Zero with a web remote
- Zeropfin turns an ARMv6 Raspberry Pi with a composite CRT into a Jellyfin
+Description: ${summary}
+${blurb}
  receiver controlled from a phone browser. It bundles a ZeroPlay build with
  control-mode status extensions for hardware H.264 playback (V4L2 + DRM/KMS).
 EOF
@@ -131,7 +139,7 @@ exit 0
 EOF
 chmod 0755 "$pkg/DEBIAN/postinst" "$pkg/DEBIAN/prerm" "$pkg/DEBIAN/postrm"
 find "$pkg" -type d -exec chmod 0755 {} +
-deb="$OUT/zeropfin_${DEB_VERSION}_armhf.deb"
+deb="$OUT/zeropfin_${DEB_VERSION}_${ARCH}.deb"
 dpkg-deb --root-owner-group -Zxz --build "$pkg" "$deb" >/dev/null
 echo "built $deb"
 dpkg-deb -f "$deb" Package Version Architecture Depends

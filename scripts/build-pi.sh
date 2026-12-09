@@ -1,19 +1,27 @@
 #!/usr/bin/env bash
-# Build Zeropfin for Raspberry Pi 1 / Zero (ARMv6, hard-float) inside a
-# Raspbian (Raspberry Pi OS 32-bit) Trixie armhf root filesystem, emulated with
-# qemu-user binfmt. Raspbian packages are built for ARMv6+VFP, unlike Debian's
-# armhf port (ARMv7), so the binary links against genuinely ARMv6 libraries.
+# Build Zeropfin for a Raspberry Pi inside a Trixie root filesystem of the target
+# architecture, emulated with qemu-user binfmt unless the host already is that
+# architecture.
 #
-#   scripts/build-armv6.sh                 # build + ELF checks -> dist/armv6/
-#   scripts/build-armv6.sh --test          # also run all ctest suites on an emulated ARM1176 CPU
-#   scripts/build-armv6.sh --zeroplay DIR  # also compile a ZeroPlay checkout (e.g. the fork)
-#   scripts/build-armv6.sh --zeroplay DIR --package --install-test
-#                                          # also build zeropfin_<ver>_armhf.deb (bundling that
-#                                          # ZeroPlay) and test-install it in a fresh container
+#   --arch armhf (default): Pi 1 / Zero / Zero W and every later Pi on Raspberry Pi
+#     OS 32-bit. Raspbian rootfs: its packages are built for ARMv6+VFP, unlike
+#     Debian's armhf port (ARMv7), so the binary links against genuinely ARMv6
+#     libraries. Emulated CPU: ARM1176. Output: dist/armv6/.
+#   --arch arm64: Pi Zero 2 W, Pi 3 and Pi 4 on Raspberry Pi OS 64-bit, whose
+#     libraries come from Debian's arm64 port. Emulated CPU: Cortex-A53 (the oldest
+#     64-bit Pi core). Output: dist/arm64/.
 #
-# Requirements: podman (or docker via CONTAINER_ENGINE=docker) and a qemu-arm
-# binfmt handler with the F flag (Fedora: qemu-user-static; GitHub Actions:
-# docker/setup-qemu-action). Network access to archive.raspbian.org on first run.
+#   scripts/build-pi.sh                 # build + ELF checks
+#   scripts/build-pi.sh --test          # also run all ctest suites on the (emulated) target CPU
+#   scripts/build-pi.sh --zeroplay DIR  # also compile a ZeroPlay checkout (e.g. the fork)
+#   scripts/build-pi.sh --zeroplay DIR --package --install-test
+#                                       # also build zeropfin_<ver>_<arch>.deb (bundling that
+#                                       # ZeroPlay) and test-install it in a fresh container
+#
+# Requirements: podman (or docker via CONTAINER_ENGINE=docker) and, on a host of
+# another architecture, a qemu-arm / qemu-aarch64 binfmt handler with the F flag
+# (Fedora: qemu-user-static; GitHub Actions: docker/setup-qemu-action). Network
+# access to archive.raspbian.org or deb.debian.org on first run.
 # ZEROPFIN_OFFLINE=1 makes --install-test use dpkg -i with the libraries already
 # in the image instead of downloading apt indexes (metered connections).
 set -euo pipefail
@@ -21,8 +29,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ENGINE="${CONTAINER_ENGINE:-podman}"
 SUITE="${RASPBIAN_SUITE:-trixie}"
-IMAGE="${ARMV6_IMAGE:-localhost/zeropfin-raspbian-${SUITE}-armhf:1}"
-MIRROR="${RASPBIAN_MIRROR:-http://archive.raspbian.org/raspbian}"
+ARCH=armhf
 # The keyring comes from raspbian-archive-keyring 20120528.4, whose key carries
 # SHA-256 self-signatures (Debian Trixie's sqv rejects the SHA-1-only 2012 key
 # at http://archive.raspbian.org/raspbian.public.key). Trust is anchored twice:
@@ -30,7 +37,6 @@ MIRROR="${RASPBIAN_MIRROR:-http://archive.raspbian.org/raspbian}"
 KEYRING_DEB_URL="http://archive.raspbian.org/raspbian/pool/main/r/raspbian-archive-keyring/raspbian-archive-keyring_20120528.4_all.deb"
 KEYRING_DEB_SHA256="eb2bc175ecfad128ece8222b42eefabd0a2846afd14f3af04364f4a047cbc88f"
 KEY_FPR="A0DA38D0D76E8B5D638872819165938D90FDDD2E" # Raspbian Archive Signing Key (ARMv6+VFP)
-OUT="${OUT_DIR:-$ROOT/dist/armv6}"
 ZF_VERSION="${ZF_VERSION:-development build}"
 ZF_COMMIT="${ZF_COMMIT:-n/a}"
 RUN_TESTS=0
@@ -40,28 +46,61 @@ INSTALL_TEST=0
 
 while [ $# -gt 0 ]; do
   case "$1" in
+    --arch) ARCH="$2"; shift ;;
     --test) RUN_TESTS=1 ;;
     --zeroplay) ZEROPLAY_SRC="$(cd "$2" && pwd)"; shift ;;
     --package) PACKAGE=1 ;;
     --install-test) INSTALL_TEST=1 ;;
-    --rebuild-image) "$ENGINE" rmi -f "$IMAGE" >/dev/null 2>&1 || true ;;
-    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
+    --rebuild-image) REBUILD_IMAGE=1 ;;
+    -h|--help) sed -n '2,26p' "$0"; exit 0 ;;
     *) echo "unknown option $1" >&2; exit 2 ;;
   esac
   shift
 done
 
-if [ ! -e /proc/sys/fs/binfmt_misc/qemu-arm ] || ! grep -q '^flags:.*F' /proc/sys/fs/binfmt_misc/qemu-arm; then
-  echo "error: no qemu-arm binfmt handler with the F flag; install qemu-user-static (or run docker/setup-qemu-action)" >&2
-  exit 1
+case "$ARCH" in
+  armhf)
+    DISTRO=raspbian; MIRROR="${RASPBIAN_MIRROR:-http://archive.raspbian.org/raspbian}"
+    QEMU=qemu-arm; QEMU_CPU=arm1176; CPU_NAME=ARM1176; NATIVE='^(armv[678]l)$'
+    OUT="${OUT_DIR:-$ROOT/dist/armv6}" ;;
+  arm64)
+    DISTRO=debian; MIRROR="${DEBIAN_MIRROR:-http://deb.debian.org/debian}"
+    QEMU=qemu-aarch64; QEMU_CPU=cortex-a53; CPU_NAME=Cortex-A53; NATIVE='^aarch64$'
+    OUT="${OUT_DIR:-$ROOT/dist/arm64}" ;;
+  *) echo "error: --arch must be armhf or arm64" >&2; exit 2 ;;
+esac
+IMAGE="localhost/zeropfin-${DISTRO}-${SUITE}-${ARCH}:1"
+[ "$ARCH" = armhf ] && IMAGE="${ARMV6_IMAGE:-$IMAGE}"
+if [ "${REBUILD_IMAGE:-0}" = 1 ]; then "$ENGINE" rmi -f "$IMAGE" >/dev/null 2>&1 || true; fi
+if [[ "$(uname -m)" =~ $NATIVE ]]; then
+  CPU_DESC="native $(uname -m)"
+else
+  if [ ! -e /proc/sys/fs/binfmt_misc/$QEMU ] || ! grep -q '^flags:.*F' /proc/sys/fs/binfmt_misc/$QEMU; then
+    echo "error: no $QEMU binfmt handler with the F flag; install qemu-user-static (or run docker/setup-qemu-action)" >&2
+    exit 1
+  fi
+  CPU_DESC="emulated as $CPU_NAME"
 fi
+BUILD_DEPS=build-essential,cmake,ninja-build,pkg-config,file,binutils,ca-certificates,python3,libmicrohttpd-dev,libgnutls28-dev,libcurl4-openssl-dev,libcjson-dev,libavformat-dev,libavcodec-dev,libavutil-dev,libswresample-dev,libswscale-dev,libdrm-dev,libasound2-dev,libfreetype-dev
 
 image_exists() { "$ENGINE" image inspect "$IMAGE" >/dev/null 2>&1; }
 
 build_image() {
-  echo "==> creating Raspbian $SUITE armhf build image $IMAGE (one-time)"
+  echo "==> creating $DISTRO $SUITE $ARCH build image $IMAGE (one-time)"
   local tmp; tmp="$(mktemp -d)"
-  # Stage 1 (x86): fetch + verify the archive key, bootstrap the armhf rootfs.
+  if [ "$ARCH" = arm64 ]; then
+    # Debian's own archive key (debian-archive-keyring in the bootstrap image).
+    "$ENGINE" run --rm -v "$tmp:/out:Z" docker.io/library/debian:trixie bash -euc "
+      apt-get update -qq
+      DEBIAN_FRONTEND=noninteractive apt-get install -y -qq mmdebstrap >/dev/null
+      mmdebstrap --mode=root --arch=arm64 --variant=apt --include=$BUILD_DEPS '$SUITE' /out/rootfs.tar '$MIRROR'
+    "
+    [ -s "$tmp/rootfs.tar" ] || { echo "error: bootstrap produced no rootfs" >&2; exit 1; }
+    "$ENGINE" import --change 'CMD ["/bin/bash"]' "$tmp/rootfs.tar" "$IMAGE" >/dev/null
+    rm -rf "$tmp"
+    return
+  fi
+  # Stage 1 (host): fetch + verify the Raspbian archive key, bootstrap the armhf rootfs.
   "$ENGINE" run --rm -v "$tmp:/out:Z" docker.io/library/debian:trixie bash -euc "
     apt-get update -qq
     DEBIAN_FRONTEND=noninteractive apt-get install -y -qq mmdebstrap gpg curl ca-certificates >/dev/null
@@ -72,7 +111,7 @@ build_image() {
     fpr=\$(gpg --show-keys --with-colons /tmp/raspbian.gpg | awk -F: '/^fpr/ {print \$10; exit}')
     [ \"\$fpr\" = '$KEY_FPR' ] || { echo \"unexpected Raspbian key fingerprint \$fpr\" >&2; exit 1; }
     mmdebstrap --mode=root --arch=armhf --variant=apt --keyring=/tmp/raspbian.gpg \
-      --include=build-essential,cmake,ninja-build,pkg-config,file,binutils,ca-certificates,python3,libmicrohttpd-dev,libgnutls28-dev,libcurl4-openssl-dev,libcjson-dev,libavformat-dev,libavcodec-dev,libavutil-dev,libswresample-dev,libswscale-dev,libdrm-dev,libasound2-dev,libfreetype-dev \
+      --include=$BUILD_DEPS \
       '$SUITE' /out/rootfs.tar '$MIRROR'
   "
   [ -s "$tmp/rootfs.tar" ] || { echo "error: bootstrap produced no rootfs" >&2; exit 1; }
@@ -97,13 +136,13 @@ fi
 ZEROPLAY_COMMIT="${ZEROPLAY_COMMIT:-$( [ -n "$ZEROPLAY_SRC" ] && git -C "$ZEROPLAY_SRC" rev-parse HEAD 2>/dev/null || echo unknown)}"
 
 mkdir -p "$OUT"
-echo "==> building zeropfin for armv6 ($ZF_VERSION)"
-rm -f "$OUT"/zeropfin_*_armhf.deb
-"$ENGINE" run --rm -e QEMU_CPU=arm1176 -e RUN_TESTS="$RUN_TESTS" -e PACKAGE="$PACKAGE" \
+echo "==> building zeropfin for $ARCH ($ZF_VERSION)"
+rm -f "$OUT"/zeropfin_*_"$ARCH".deb
+"$ENGINE" run --rm -e QEMU_CPU=$QEMU_CPU -e RUN_TESTS="$RUN_TESTS" -e PACKAGE="$PACKAGE" \
   -e DEB_VERSION="$DEB_VERSION" -e ZF_COMMIT="$ZF_COMMIT" -e ZEROPLAY_COMMIT="$ZEROPLAY_COMMIT" \
   -v "$ROOT:/src:ro,Z" -v "$OUT:/out:Z" ${ZEROPLAY_SRC:+-v "$ZEROPLAY_SRC:/zeroplay:ro,Z"} \
   "$IMAGE" bash -euc "
-    . /etc/os-release; echo \"build root: \$PRETTY_NAME (\$(uname -m) emulated as ARM1176)\"
+    . /etc/os-release; echo \"build root: \$PRETTY_NAME (\$(uname -m), $CPU_DESC)\"
     gcc -v 2>&1 | grep -o -- '--with-arch=[^ ]*\\|--with-fpu=[^ ]*\\|--with-float=[^ ]*' | tr '\n' ' '; echo
     cmake -S /src -B /tmp/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DZF_WERROR=ON \
       -DZF_VERSION='$ZF_VERSION' -DZF_COMMIT='$ZF_COMMIT' -DZF_BUILD_TESTS=\$( [ \$RUN_TESTS = 1 ] && echo ON || echo OFF ) >/dev/null
@@ -128,9 +167,9 @@ rm -f "$OUT"/zeropfin_*_armhf.deb
   "
 
 if [ "$INSTALL_TEST" = 1 ]; then
-  deb="$(ls "$OUT"/zeropfin_*_armhf.deb)"
-  echo "==> test-installing $(basename "$deb") in a fresh Raspbian container"
-  "$ENGINE" run --rm -e QEMU_CPU=arm1176 -e OFFLINE="${ZEROPFIN_OFFLINE:-0}" -v "$OUT:/out:ro,Z" "$IMAGE" bash -euc "
+  deb="$(ls "$OUT"/zeropfin_*_"$ARCH".deb)"
+  echo "==> test-installing $(basename "$deb") in a fresh $DISTRO container"
+  "$ENGINE" run --rm -e QEMU_CPU=$QEMU_CPU -e OFFLINE="${ZEROPFIN_OFFLINE:-0}" -v "$OUT:/out:ro,Z" "$IMAGE" bash -euc "
     if [ \"\$OFFLINE\" = 1 ]; then
       # No downloads: the build image already contains every runtime library;
       # dpkg still enforces the declared Depends.

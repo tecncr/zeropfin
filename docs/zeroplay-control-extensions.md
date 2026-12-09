@@ -6,8 +6,8 @@ below are deliberately small additions to its existing control mode, meant to be
 
 Location: `tecncr/zeroplay`, branch `feat/control-status-events`: a single commit (`0c33c74`)
 rebased onto upstream `7e2b5bb` (no merge commits, so it can be proposed upstream as-is).
-Files: `src/main.c`, `README.md`. Compiles against Raspbian Trixie's FFmpeg (ARMv6, in
-`scripts/build-armv6.sh --zeroplay`). Zeropfin 0.0.1 shipped the earlier `49a8ca4`, the same change
+Files: `src/main.c`, `README.md`. Compiles against Raspbian Trixie's FFmpeg (ARMv6) and Debian
+Trixie's arm64 FFmpeg (`scripts/build-pi.sh [--arch arm64] --zeroplay`). Zeropfin 0.0.1 shipped the earlier `49a8ca4`, the same change
 on top of upstream `0347d99`, which runs on a Pi 1B.
 
 All additions are backward compatible: existing commands and the `ready`/`ended` events are

@@ -1,9 +1,11 @@
 #!/bin/sh
-# Zeropfin setup for Raspberry Pi OS Lite 32-bit (Pi 1 Model B / Zero / Zero W).
+# Zeropfin setup for Raspberry Pi OS Lite: the armhf bundle for 32-bit (Pi 1 Model B,
+# Zero / Zero W, or any later Pi on a 32-bit OS), the arm64 bundle for 64-bit (Pi Zero 2 W,
+# 3, 4).
 #
-#   unzip zeropfin-<version>-armhf.zip && cd zeropfin-<version> && sudo ./setup.sh
+#   unzip zeropfin-<version>-<arch>.zip && cd zeropfin-<version> && sudo ./setup.sh
 #
-# Verifies the bundle, then installs zeropfin_<version>_armhf.deb with apt, which
+# Verifies the bundle, then installs zeropfin_<version>_<arch>.deb with apt, which
 # downloads the runtime libraries it declares (libmicrohttpd, libcurl, cJSON,
 # FFmpeg, libdrm, ALSA, FreeType) from your Raspberry Pi OS mirrors. Nothing is
 # compiled on the Pi. Re-running upgrades in place; /etc/zeropfin/zeropfin.conf
@@ -12,9 +14,12 @@ set -eu
 cd "$(dirname "$0")"
 if [ "$(id -u)" != 0 ]; then exec sudo sh "$0" "$@"; fi
 
+deb="$(ls zeropfin_*_*.deb)"
+want="${deb##*_}"; want="${want%.deb}"
 arch="$(dpkg --print-architecture)"
-if [ "$arch" != armhf ]; then
-  echo "This bundle is for Raspberry Pi OS 32-bit (armhf); this system is $arch." >&2
+if [ "$arch" != "$want" ]; then
+  echo "This bundle is for $want (Raspberry Pi OS $([ "$want" = arm64 ] && echo 64 || echo 32)-bit); this system is $arch." >&2
+  case "$arch" in armhf|arm64) echo "Use zeropfin-<version>-$arch.zip instead." >&2 ;; esac
   exit 1
 fi
 . /etc/os-release
@@ -24,7 +29,6 @@ if [ "${VERSION_CODENAME:-}" != trixie ]; then
   read -r _
 fi
 sha256sum -c --quiet SHA256SUMS
-deb="$(ls zeropfin_*_armhf.deb)"
 
 echo "==> Installing $deb and its runtime dependencies"
 apt-get update

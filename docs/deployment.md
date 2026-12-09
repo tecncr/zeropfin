@@ -1,15 +1,23 @@
-# Deployment on Raspberry Pi OS Lite 32-bit (Pi 1 Model B / Zero)
+# Deployment on Raspberry Pi OS Lite
 
-Target: Raspberry Pi OS Lite **32-bit, Trixie**, with a working ZeroPlay + composite CRT setup.
-Zeropfin never changes display, KMS or audio configuration.
+Targets: Raspberry Pi OS Lite **Trixie** with a display that already works through DRM/KMS
+(a composite CRT on the Pi 1, or HDMI). Zeropfin never changes display, KMS or audio configuration.
+
+| Raspberry Pi OS | Pis | Release zip |
+|---|---|---|
+| 32-bit (`armhf`) | Pi 1 Model B, Zero / Zero W, and any later Pi on a 32-bit OS | `zeropfin-<version>-armhf.zip` |
+| 64-bit (`arm64`) | Pi Zero 2 W, 3, 4 | `zeropfin-<version>-arm64.zip` |
+
+`dpkg --print-architecture` shows which one you have. The Pi 5 is not supported: it has no H.264
+hardware decoder. The arm64 build passes every automated test but has not yet been tried on a Pi.
 
 ## 1. Install a release (recommended — nothing is compiled on the Pi)
 
-Download `zeropfin-<version>-armhf.zip` from the GitHub release, copy it to the Pi, then:
+Download the zip for your architecture from the GitHub release, copy it to the Pi, then:
 
 ```sh
-unzip zeropfin-<version>-armhf.zip && cd zeropfin-<version>
-sudo ./setup.sh                        # checksums, then: apt-get install ./zeropfin_<version>_armhf.deb
+unzip zeropfin-<version>-<arch>.zip && cd zeropfin-<version>
+sudo ./setup.sh                        # checksums, then: apt-get install ./zeropfin_<version>_<arch>.deb
 sudoedit /etc/zeropfin/zeropfin.conf     # optional: zeroplay_args (analog audio device), port
 sudo systemctl restart zeropfin
 sudo -u zeropfin zeropfin setup          # Jellyfin URL, username, password (password is not stored)
@@ -19,7 +27,7 @@ sudo -u zeropfin zeropfin setup          # Jellyfin URL, username, password (pas
 it declares. The declared list comes from `dpkg-shlibdeps` over both binaries: libmicrohttpd,
 libcurl, cJSON, the FFmpeg libraries, libdrm, ALSA and FreeType. The postinst creates the `zeropfin`
 system user (in groups `video`, `render` and `audio`) and `/var/lib/zeropfin` (0700), then enables
-and starts `zeropfin.service`. You can also skip the script: `sudo apt install ./zeropfin_<version>_armhf.deb`.
+and starts `zeropfin.service`. You can also skip the script: `sudo apt install ./zeropfin_<version>_<arch>.deb`.
 
 Installed files:
 - `/usr/bin/zeropfin`
@@ -44,8 +52,10 @@ upstream builds also work, with positions reported as "estimated". Check the bun
 
 ```sh
 (cd web && pnpm install --frozen-lockfile && pnpm build)
-scripts/build-armv6.sh --test --zeroplay ~/Projects/zeroplay --package --install-test
+scripts/build-pi.sh --test --zeroplay ~/Projects/zeroplay --package --install-test
 scripts/package.sh        # dist/zeropfin-<version>-armhf.zip, dist/zeropfin_<version>_armhf.deb, SHA256SUMS
+scripts/build-pi.sh --arch arm64 --test --zeroplay ~/Projects/zeroplay --package --install-test
+scripts/package.sh arm64  # the same for arm64 (dist/arm64/)
 ```
 Set `ZF_VERSION=x.y.z` for a release version; otherwise the package gets a `0.0.0~dev…` version.
 On GitHub, pushing a tag `x.y.z` (or `vx.y.z`) runs the same steps and publishes a release with
@@ -105,7 +115,7 @@ low ports.
 
 ## Upgrade
 
-Unzip the new bundle and run `sudo ./setup.sh` again (or `sudo apt install ./zeropfin_<new>_armhf.deb`).
+Unzip the new bundle and run `sudo ./setup.sh` again (or `sudo apt install ./zeropfin_<new>_<arch>.deb`).
 dpkg keeps a modified `/etc/zeropfin/zeropfin.conf` (asking before replacing it) and never touches
 `/var/lib/zeropfin`; the service is restarted. Uninstall: `sudo apt remove zeropfin`; `sudo apt purge
 zeropfin` also deletes `/var/lib/zeropfin` (credentials, paired remotes). The system user is kept.

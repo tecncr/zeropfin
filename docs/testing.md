@@ -52,10 +52,11 @@ cross-origin requests. Screenshots land in `docs/screenshots/`.
 **This is Chromium only**: real phone browsers are covered by the hardware sessions in
 `hardware-test-report.md`.
 
-## ARMv6
+## ARMv6 (armhf) and arm64
 
 ```sh
-scripts/build-armv6.sh --test --zeroplay ~/Projects/zeroplay
+scripts/build-pi.sh --test --zeroplay ~/Projects/zeroplay
+scripts/build-pi.sh --arch arm64 --test --zeroplay ~/Projects/zeroplay
 ```
 Builds inside a Raspbian Trixie armhf rootfs (signed archive, pinned key), runs **all** ctest
 suites — unit, component and the end-to-end integration suite, as an unprivileged user — under
@@ -63,13 +64,18 @@ suites — unit, component and the end-to-end integration suite, as an unprivile
 runs `scripts/check-elf.sh` (ELF32 ARM, `Tag_CPU_arch: v6`, VFP args,
 no NEON, expected `NEEDED` libraries). Emulation is not hardware: see `hardware-test-report.md`.
 
+`--arch arm64` does the same in a Debian Trixie arm64 rootfs (Raspberry Pi OS 64-bit takes its
+libraries from Debian's arm64 port) under `QEMU_CPU=cortex-a53`, the oldest 64-bit Pi core (Pi 3,
+Zero 2 W), and checks for an ELF64 AArch64 binary with the standard loader. On an arm64 host,
+such as CI's `ubuntu-24.04-arm` runner, both steps run natively without qemu.
+
 ## Release
 
-`scripts/build-armv6.sh --zeroplay DIR --package --install-test` builds `zeropfin_<ver>_armhf.deb`
-inside the Raspbian container (`scripts/make-deb.sh`; dependencies via `dpkg-shlibdeps`) and then
+`scripts/build-pi.sh [--arch arm64] --zeroplay DIR --package --install-test` builds
+`zeropfin_<ver>_<arch>.deb` inside the build container (`scripts/make-deb.sh`; dependencies via `dpkg-shlibdeps`) and then
 installs it with apt in a **fresh** container: package status and `Depends`, the `zeropfin` user
 and `/var/lib/zeropfin` mode, no missing shared libraries for either binary, the daemon serving
 `/healthz` and `/` as the service user with the packaged config, and `apt purge` cleanup.
-`scripts/package.sh` builds the zip and runs `scripts/check-release.sh`: bundle checksums,
+`scripts/package.sh [arm64]` builds the zip and runs `scripts/check-release.sh`: bundle checksums,
 required files, maintainer scripts and conffiles, declared dependencies, no Node/pnpm/sources/
 maps/fixtures/credentials, static asset types only, ELF targets of both binaries.

@@ -15,7 +15,7 @@ sh capture-hw-info.sh > pi-info.txt
 - Storage (SD card model/size), power supply: _
 
 ## OS
-- Raspberry Pi OS release (`/etc/os-release`, `/etc/rpi-issue`): _(Trixie Lite 32-bit, image date)_
+- Raspberry Pi OS release (`/etc/os-release`, `/etc/rpi-issue`): _(Trixie Lite 32-bit or 64-bit, image date)_
 - Kernel (`uname -a`): _
 
 ## Display (composite CRT, 4:3)

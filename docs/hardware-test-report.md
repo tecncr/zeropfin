@@ -40,7 +40,7 @@ CPU. This report records sessions on real hardware: fill in one section per sess
 
 | # | Test | Procedure | Pass criteria | Result |
 |---|---|---|---|---|
-| H1 | Install | `sudo ./setup.sh` from the release zip on a fresh Trixie Lite 32-bit | apt resolves all dependencies; service active; `readelf -A /usr/bin/zeropfin` shows `v6`; `ldd` finds every library for `zeropfin` and `/usr/lib/zeropfin/zeroplay` | |
+| H1 | Install | `sudo ./setup.sh` from the release zip on a fresh Trixie Lite (armhf zip on 32-bit, arm64 zip on 64-bit) | apt resolves all dependencies; service active; `readelf -A /usr/bin/zeropfin` shows `v6` (armhf) or `readelf -h` shows `AArch64` (arm64); `ldd` finds every library for `zeropfin` and `/usr/lib/zeropfin/zeroplay` | |
 | H2 | Setup | `sudo -u zeropfin zeropfin setup` | token stored 0600; password not on disk (`grep -r` for it fails) | |
 | H3 | Pairing | phone browser → Show code on TV, and `zeropfin pair` | code readable on the CRT; pairing works; wrong code rejected | |
 | H4 | Composite picture | play the known-good H.264 file | correct aspect, no tearing/flash between items | |

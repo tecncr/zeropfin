@@ -1,6 +1,6 @@
 # Third-party components
 
-## Shipped in the release package (`zeropfin_<version>_armhf.deb`)
+## Shipped in the release packages (`zeropfin_<version>_armhf.deb`, `zeropfin_<version>_arm64.deb`)
 
 | Component | Where | License |
 |---|---|---|

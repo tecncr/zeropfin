@@ -9,7 +9,7 @@ the patched ZeroPlay (ADR 0002) for verified positions and load-error events.
 
 ## Decision
 - CI and developers build everything in the Raspbian Trixie armhf rootfs under qemu (ADR 0001,
-  `scripts/build-armv6.sh`), including ZeroPlay from `tecncr/zeroplay` at a pinned commit
+  `scripts/build-pi.sh`; arm64 since ADR 0009), including ZeroPlay from `tecncr/zeroplay` at a pinned commit
   (`ZEROPLAY_REF` in `.github/workflows/ci.yml`).
 - `scripts/make-deb.sh` produces a single `zeropfin_<version>_armhf.deb`:
   - **Contents:** `/usr/bin/zeropfin`, the bundled ZeroPlay at the private path

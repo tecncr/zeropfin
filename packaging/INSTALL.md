@@ -1,10 +1,15 @@
 # Installing Zeropfin
 
-For Raspberry Pi OS Lite **32-bit Trixie** on a Raspberry Pi 1 Model B or Zero / Zero W whose
-composite display already works with the kernel's DRM/KMS driver.
+For Raspberry Pi OS Lite **Trixie** on a Pi whose display (composite or HDMI) already works with
+the kernel's DRM/KMS driver:
+- `zeropfin-<version>-armhf.zip`: 32-bit OS, on a Pi 1 Model B, Zero / Zero W or any later Pi.
+- `zeropfin-<version>-arm64.zip`: 64-bit OS, on a Pi Zero 2 W, 3 or 4 (not yet tried on a Pi).
+
+`dpkg --print-architecture` shows which one you need; `setup.sh` refuses the wrong one. The Pi 5
+is not supported (no H.264 hardware decoder).
 
 ```sh
-unzip zeropfin-<version>-armhf.zip
+unzip zeropfin-<version>-<arch>.zip
 cd zeropfin-<version>
 sudo ./setup.sh
 sudo -u zeropfin zeropfin setup
@@ -14,7 +19,7 @@ Then open `http://<pi-hostname>.local:8080/` in your phone's browser and pair. T
 with your own certificate, see "HTTPS" in `/usr/share/doc/zeropfin/deployment.md`.
 
 The bundle contains:
-- `zeropfin_<version>_armhf.deb`, with the Zeropfin daemon, the web remote and a build of
+- `zeropfin_<version>_<arch>.deb`, with the Zeropfin daemon, the web remote and a build of
   [ZeroPlay](https://github.com/HorseyofCoursey/zeroplay) by HorseyofCoursey and contributors,
   the player that does the actual decoding and display, with Zeropfin's control-mode extensions,
   installed at `/usr/lib/zeropfin/zeroplay`.
@@ -22,7 +27,7 @@ The bundle contains:
   resolved.
 - `SHA256SUMS`.
 
-You can also install the `.deb` directly: `sudo apt install ./zeropfin_<version>_armhf.deb`.
+You can also install the `.deb` directly: `sudo apt install ./zeropfin_<version>_<arch>.deb`.
 Uninstall with `sudo apt remove zeropfin`; `sudo apt purge zeropfin` also deletes credentials and
 paired remotes.
 
