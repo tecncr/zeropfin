@@ -12,8 +12,8 @@ The phone never carries the stream.
 
 Screenshots come from the end-to-end test against the fake Jellyfin (gray placeholder artwork).
 
-> **Status — MVP, running on a Raspberry Pi 1 Model B.** Zeropfin 0.0.1 has been installed and used
-> on a Pi 1B against a real Jellyfin server; see
+> **Status — MVP, running on a Raspberry Pi 1 Model B.** Zeropfin 0.0.1, and the 0.0.2 code with
+> HTTPS, have been installed and used on a Pi 1B against a real Jellyfin server; see
 > [docs/hardware-test-report.md](docs/hardware-test-report.md). CI runs every automated test on
 > x86_64 with a mock player and a fake Jellyfin, and builds and unit-tests the ARMv6 binaries under
 > qemu emulating an ARM1176 CPU.

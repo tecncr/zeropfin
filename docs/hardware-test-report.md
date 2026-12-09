@@ -14,6 +14,17 @@ CPU. This report records sessions on real hardware: fill in one section per sess
   remote on iPhone Safari. Per-item checklist results and the measurements below were not
   recorded for this session.
 
+## Session 2 — HTTPS on a Pi 1B, before 0.0.2 (reported 2026-12-09)
+
+- Tester: project owner
+- Pi model: Raspberry Pi 1 Model B (same board as session 1)
+- Zeropfin version: development build `0.0.0~dev202612090856+4a07fcf` (the commit tagged 0.0.2),
+  bundled ZeroPlay `tecncr/zeroplay@0c33c74` (rebased on upstream `7e2b5bb`)
+- Jellyfin: the owner's own server
+- Remote: the web remote in the phone's browser over HTTPS
+- Result: the owner reports HTTPS works flawlessly. Handshake timings, per-item checklist results
+  and the measurements below were not recorded for this session.
+
 ## Session template
 
 - Date / tester: _
