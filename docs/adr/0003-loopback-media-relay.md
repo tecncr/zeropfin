@@ -1,6 +1,6 @@
 # ADR 0003 — Loopback authenticated media relay instead of tokens in player URLs
 
-Status: accepted (2026-11-18); performance NEEDS HARDWARE VALIDATION
+Status: accepted (2026-11-18); in use on a Pi 1B since Zeropfin 0.0.1
 
 ## Context
 ZeroPlay opens URLs through FFmpeg and has no per-request header API in control mode. Putting the

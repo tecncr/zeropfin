@@ -1,8 +1,18 @@
 # Hardware test report
 
-> **Status: NEEDS HARDWARE VALIDATION.** As of 2026-11-18 no Zeropfin build has run on a
-> Raspberry Pi. Everything in `docs/testing.md` ran on x86_64 (native) or under qemu-user
-> emulating an ARM1176 CPU. Fill in one section per test session; keep raw numbers.
+Automated tests (`docs/testing.md`) run on x86_64 (native) or under qemu-user emulating an ARM1176
+CPU. This report records sessions on real hardware: fill in one section per session; keep raw numbers.
+
+## Session 1 — Zeropfin 0.0.1 on a Pi 1B (reported 2026-12-09)
+
+- Tester: project owner
+- Pi model: Raspberry Pi 1 Model B
+- Zeropfin version: 0.0.1 (release `.deb`), bundled ZeroPlay `tecncr/zeroplay@49a8ca4`
+- Jellyfin: the owner's own server
+- Remote: the web remote in Safari on the owner's iPhone (pairing, browsing, playback control)
+- Result: installed and used end to end; the owner reports it works perfectly, including the web
+  remote on iPhone Safari. Per-item checklist results and the measurements below were not
+  recorded for this session.
 
 ## Session template
 

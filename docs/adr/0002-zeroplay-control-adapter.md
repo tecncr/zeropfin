@@ -36,4 +36,4 @@ It also implements (undocumented) `osd <ms> <text>` / `osdclear` → `osd_ok`. F
 
 ## Consequences
 Works with stock upstream ZeroPlay (tested with the mock in `--stock` mode); better accuracy
-with the fork. The patch must still be compiled and exercised on the Pi (NEEDS HARDWARE VALIDATION).
+with the fork. The patched ZeroPlay shipped in Zeropfin 0.0.1 runs on a Pi 1B.

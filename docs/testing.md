@@ -49,7 +49,8 @@ desktop size (1440×900): pairing, home, infinite scroll, search, incompatible i
 tab hidden/visible polling, reload restores state, mini player, series/seasons; computed-style
 audit (palette, gradients, `title` attributes, Inter loaded), focus visibility, CSP violations,
 cross-origin requests. Screenshots land in `docs/screenshots/`.
-**This is Chromium, not WebKit**: real iPhone Safari is part of the hardware checklist.
+**This is Chromium, not WebKit**: real iPhone Safari is covered by the hardware sessions in
+`hardware-test-report.md`.
 
 ## ARMv6
 
