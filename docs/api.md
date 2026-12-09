@@ -1,6 +1,7 @@
 # Zeropfin local HTTP API (v1)
 
-Served by the daemon on the LAN listener (default `:8080`). Same-origin only; this is **not** the
+Served by the daemon on the LAN listener (default `:8080`; HTTPS only when `tls_*` is configured,
+see `deployment.md`). Same-origin only; this is **not** the
 Jellyfin API and never exposes Jellyfin credentials. Implemented in `src/api.c` and `src/http.c`;
 exercised end to end by `tests/integration/run.py`.
 

@@ -6,7 +6,8 @@ CSRF/Origin/Host defenses, browsing, eligibility, playback control and state
 transitions, Jellyfin session reports (including crash != completion), the
 loopback media relay (Range/206/416/HEAD, redirects, resume after upstream
 drop, aborts, bounded memory, revocation), static asset serving and secret
-hygiene in logs. Standard library only.
+hygiene in logs, and the optional HTTPS listener (certificates are generated
+with the openssl CLI at test time). Standard library only.
 """
 import argparse
 import http.client
@@ -16,6 +17,7 @@ import os
 import re
 import shutil
 import socket
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -53,16 +55,32 @@ def load_fake_jellyfin():
     return mod
 
 
+class _TLSConnection(http.client.HTTPConnection):
+    """HTTPS to 127.0.0.1 while verifying the certificate for `name` (SNI + hostname check)."""
+
+    def __init__(self, port, ctx, name, timeout):
+        super().__init__("127.0.0.1", port, timeout=timeout)
+        self.ctx, self.name = ctx, name
+
+    def connect(self):
+        self.sock = self.ctx.wrap_socket(socket.create_connection((self.host, self.port), self.timeout),
+                                         server_hostname=self.name)
+
+
 class Client:
     """Minimal browser-like client: cookie jar, CSRF header, explicit Host/Origin."""
 
-    def __init__(self, port):
+    def __init__(self, port, tls=None):
         self.port = port
+        self.tls = tls  # (ssl.SSLContext, server name) for HTTPS
         self.cookie = None
         self.csrf = None
+        self.last_set_cookie = None
+        self.last_tls = None  # (version, cipher) of the last HTTPS connection
 
     def req(self, method, path, body=None, headers=None, raw=False, host=None, origin="auto", timeout=30):
-        h = {"Host": host or f"127.0.0.1:{self.port}"}
+        default_host = f"{self.tls[1] if self.tls else '127.0.0.1'}:{self.port}"
+        h = {"Host": host or default_host}
         if self.cookie:
             h["Cookie"] = self.cookie
         data = None
@@ -71,17 +89,24 @@ class Client:
             h["Content-Type"] = "application/json"
         if method == "POST":
             if origin == "auto":
-                h["Origin"] = f"http://{h['Host']}"
+                h["Origin"] = f"{'https' if self.tls else 'http'}://{h['Host']}"
             elif origin:
                 h["Origin"] = origin
             if self.csrf:
                 h["X-CSRF-Token"] = self.csrf
         h.update(headers or {})
-        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=timeout)
+        if self.tls:
+            c = _TLSConnection(self.port, self.tls[0], self.tls[1], timeout)
+        else:
+            c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=timeout)
         c.request(method, path, body=data, headers=h)
+        if self.tls:
+            self.last_tls = (c.sock.version(), c.sock.cipher()[0])
         r = c.getresponse()
         payload = r.read()
         sc = r.getheader("Set-Cookie")
+        if sc:
+            self.last_set_cookie = sc
         if sc and sc.startswith("zf_session="):
             val = sc.split(";", 1)[0]
             self.cookie = None if val == "zf_session=" else val
@@ -95,7 +120,7 @@ class Client:
 
 
 class Daemon:
-    def __init__(self, args, jf_port, tmp, flags, name):
+    def __init__(self, args, jf_port, tmp, flags, name, extra_conf="", tls=None):
         self.args, self.tmp, self.name = args, tmp, name
         self.port = free_port()
         self.state = os.path.join(tmp, f"state-{name}")
@@ -118,7 +143,7 @@ class Daemon:
                     f"web_root = {os.path.abspath(args.web_root)}\nstate_dir = {self.state}\n"
                     f"runtime_dir = {self.run}\nzeroplay_path = {os.path.abspath(args.mock_zeroplay)}\n"
                     "player_ready_timeout_s = 5\nplayer_load_timeout_s = 10\nprogress_interval_s = 5\n"
-                    "device_name = Test Receiver\nverbose = true\n")
+                    "device_name = Test Receiver\nverbose = true\n" + extra_conf)
         env = dict(os.environ)
         env.pop("STATE_DIRECTORY", None)
         env.pop("RUNTIME_DIRECTORY", None)
@@ -127,14 +152,16 @@ class Daemon:
         self.logf = open(self.logpath, "w")
         self.proc = subprocess.Popen([args.zeropfin, "--config", self.conf, "serve"], stdout=self.logf,
                                      stderr=subprocess.STDOUT, env=env)
-        self.client = Client(self.port)
+        self.client = Client(self.port, tls)
         deadline = time.time() + 15
         while time.time() < deadline:
             try:
                 st, _ = self.client.req("GET", "/healthz")
                 if st == 200:
                     break
-            except OSError:
+            except (OSError, http.client.HTTPException):
+                if self.proc.poll() is not None:
+                    break
                 time.sleep(0.1)
         else:
             raise RuntimeError(f"daemon {name} did not start; see {self.logpath}")
@@ -569,6 +596,105 @@ def test_stock(args, jf_port, tmp, lib):
     return d
 
 
+def make_cert(tmp, stem, names, key_mode=0o600):
+    """Self-signed ECDSA P-256 certificate for the given DNS names; returns (cert, key) paths."""
+    cert, key = os.path.join(tmp, f"{stem}.crt"), os.path.join(tmp, f"{stem}.key")
+    san = ",".join(f"DNS:{n}" for n in names)
+    subprocess.run(["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256", "-nodes",
+                    "-keyout", key, "-out", cert, "-days", "30", "-subj", f"/CN={names[0]}",
+                    "-addext", f"subjectAltName={san}"], check=True, capture_output=True, timeout=60)
+    os.chmod(key, key_mode)
+    return cert, key
+
+
+def tls_conf(cert, key, name):
+    return f"tls_cert_file = {cert}\ntls_key_file = {key}\ntls_server_name = {name}\n"
+
+
+def serve_expect_failure(args, tmp, name, extra_conf):
+    """Start the daemon with a bad HTTPS setup: it must exit non-zero, never serve plain HTTP."""
+    state, run = os.path.join(tmp, f"state-{name}"), os.path.join(tmp, f"run-{name}")
+    os.makedirs(state, mode=0o700)
+    os.makedirs(run, mode=0o700)
+    conf = os.path.join(tmp, f"zeropfin-{name}.conf")
+    with open(conf, "w") as f:
+        f.write(f"listen_address = 127.0.0.1\nlisten_port = {free_port()}\nstate_dir = {state}\n"
+                f"runtime_dir = {run}\nweb_root = {os.path.abspath(args.web_root)}\n"
+                f"zeroplay_path = {os.path.abspath(args.mock_zeroplay)}\n" + extra_conf)
+    env = {k: v for k, v in os.environ.items() if k not in ("STATE_DIRECTORY", "RUNTIME_DIRECTORY")}
+    r = subprocess.run([args.zeropfin, "--config", conf, "serve"], capture_output=True, text=True, timeout=30, env=env)
+    return r.returncode, r.stdout + r.stderr
+
+
+def test_tls(args, jf_port, tmp, lib):
+    print("- HTTPS remote")
+    if not shutil.which("openssl"):
+        print("  SKIPPED: openssl CLI not available to generate test certificates")
+        return []
+    name = "receiver.test"
+    cert, key = make_cert(tmp, "receiver", [name])
+    ctx = ssl.create_default_context(cafile=cert)
+    d = Daemon(args, jf_port, tmp, "", "tls", extra_conf=tls_conf(cert, key, name), tls=(ctx, name))
+    try:
+        st, body = d.client.req("GET", "/healthz")
+        check(st == 200 and body == {"ok": True}, "healthz over HTTPS with a verified certificate")
+        version, cipher = d.client.last_tls
+        check(version == "TLSv1.3", f"TLS 1.3 negotiated (got {version})")
+        check(cipher == "TLS_CHACHA20_POLY1305_SHA256", f"server prefers ChaCha20-Poly1305 (got {cipher})")
+        with socket.create_connection(("127.0.0.1", d.port), timeout=5) as s:
+            s.sendall(f"GET /healthz HTTP/1.1\r\nHost: 127.0.0.1:{d.port}\r\n\r\n".encode())
+            try:
+                reply = s.recv(64)
+            except OSError:
+                reply = b""
+        check(not reply.startswith(b"HTTP/"), "no plain-HTTP answer on the HTTPS port")
+        d.pair()
+        sc = d.client.last_set_cookie or ""
+        check("; Secure" in sc and "HttpOnly" in sc, "session cookie is Secure over HTTPS")
+        st, _ = d.client.req("POST", "/api/v1/player/stop", {}, origin=f"http://{name}:{d.port}")
+        check(st == 403, "http:// Origin refused when serving HTTPS")
+        st, _ = d.client.req("POST", "/api/v1/player/stop", {})
+        check(st in (200, 202), f"same-origin https:// POST accepted (got {st})")
+        st, _ = d.client.req("GET", "/api/v1/views", host=f"other.test:{d.port}")
+        check(st == 421, "Host other than tls_server_name refused")
+        rc, out = d.ctl("status")
+        remote = json.loads(out).get("remote", {}) if rc == 0 else {}
+        check(remote.get("scheme") == "https" and remote.get("serverName") == name
+              and remote.get("certificateNotAfter", "").endswith("Z"), "zeropfin status reports HTTPS")
+        check(d.stop() == 0, "clean shutdown with HTTPS")
+        with open(key) as f:
+            key_body = "".join(l for l in f.read().splitlines() if "-----" not in l)
+        check(key_body[:40] not in d.log_text(), "private key absent from the daemon log")
+    finally:
+        if d.proc.poll() is None:
+            d.stop()
+
+    wcert, wkey = make_cert(tmp, "wildcard", ["*.example.test"])
+    w = Daemon(args, jf_port, tmp, "", "tls-wildcard", extra_conf=tls_conf(wcert, wkey, "tv.example.test"),
+               tls=(ssl.create_default_context(cafile=wcert), "tv.example.test"))
+    try:
+        st, _ = w.client.req("GET", "/healthz")
+        check(st == 200, "wildcard certificate covers tls_server_name")
+    finally:
+        w.stop()
+
+    _, other_key = make_cert(tmp, "other", ["other.test"])
+    open_key = os.path.join(tmp, "open.key")
+    shutil.copy(key, open_key)
+    os.chmod(open_key, 0o644)
+    cases = [
+        ("tls-name", tls_conf(cert, key, "tv.other.test"), "does not cover tls_server_name"),
+        ("tls-mismatch", tls_conf(cert, other_key, name), "does not match certificate"),
+        ("tls-perms", tls_conf(cert, open_key, name), "accessible to other users"),
+        ("tls-partial", f"tls_cert_file = {cert}\ntls_server_name = {name}\n", "together"),
+        ("tls-missing", tls_conf(os.path.join(tmp, "nope.crt"), key, name), "cannot open certificate"),
+    ]
+    for case, conf, msg in cases:
+        rc, out = serve_expect_failure(args, tmp, case, conf)
+        check(rc != 0 and msg in out, f"{case}: refuses to start ({msg})")
+    return [d, w]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--zeropfin", required=True)
@@ -600,6 +726,7 @@ def main():
         check(rc == 0, f"clean shutdown on SIGTERM (exit {rc})")
         daemons.append(test_crash(args, jf_port, tmp, lib))
         daemons.append(test_stock(args, jf_port, tmp, lib))
+        daemons.extend(test_tls(args, jf_port, tmp, lib))
         print("- secret hygiene")
         for dd in daemons:
             text = dd.log_text()

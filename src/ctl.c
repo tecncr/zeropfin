@@ -104,6 +104,16 @@ static void handle(zf_ctl *c, int fd, char *line)
         cJSON_AddNumberToObject(rl, "activeReaders", readers);
         cJSON_AddNumberToObject(rl, "bytesOut", (double)bytes);
         cJSON_AddNumberToObject(rl, "resumes", resumes);
+        cJSON *web = cJSON_AddObjectToObject(o, "remote");
+        cJSON_AddStringToObject(web, "scheme", app->tls ? "https" : "http");
+        if (app->tls) {
+            cJSON_AddStringToObject(web, "serverName", app->cfg.tls_server_name);
+            char date[24] = "";
+            time_t t = (time_t)app->tls_not_after;
+            struct tm tm;
+            if (gmtime_r(&t, &tm) && strftime(date, sizeof date, "%Y-%m-%dT%H:%M:%SZ", &tm))
+                cJSON_AddStringToObject(web, "certificateNotAfter", date);
+        }
         unsigned sent, failed, dropped;
         zf_reporter_stats(app->reporter, &sent, &failed, &dropped);
         cJSON *rp = cJSON_AddObjectToObject(o, "reports");

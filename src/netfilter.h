@@ -16,10 +16,12 @@ bool zf_addr_is_private(const struct sockaddr *sa);
 int zf_cidr_match(const struct sockaddr *sa, const char *cidr);
 
 /* Host header check. Accepts IP literals, "localhost", the machine host
- * name (and "<name>.local"), plus extra allowed names. Port is ignored. */
+ * name (and "<name>.local"), tls_server_name, plus extra allowed names.
+ * Port is ignored. */
 bool zf_host_allowed(const char *host_header, const char *hostname, const zf_config *cfg);
 
-/* Origin must be absent or exactly http(s)://<Host header>. */
-bool zf_origin_allowed(const char *origin, const char *host_header);
+/* Origin must be absent or exactly http(s)://<Host header>; https:// only
+ * when the remote is served over TLS. */
+bool zf_origin_allowed(const char *origin, const char *host_header, bool https);
 
 #endif

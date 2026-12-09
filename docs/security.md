@@ -10,6 +10,7 @@ remote access, use a VPN or an authenticated TLS reverse proxy you control.
 | Jellyfin access token | `/var/lib/zeropfin/credentials.json` (0600, service user; refused if group/other readable) and daemon memory | daemon only; sent only in the `Authorization` header to the configured Jellyfin origin |
 | Jellyfin password | nowhere — typed once into `zeropfin setup`, exchanged for a token, wiped from memory | – |
 | Remote sessions | browser cookie (HttpOnly); SHA-256 hash in `/var/lib/zeropfin/sessions.json` (0600) | browser / daemon |
+| HTTPS private key (optional) | `tls_key_file` (e.g. `/etc/zeropfin/tls/privkey.pem`, 0640 root:zeropfin; refused if other users can access it) and daemon memory, wiped on exit | root and the service user |
 | Pairing code | daemon memory, journal line, TV OSD when requested | people with SSH/journal access or line of sight to the TV |
 | Media relay grants | daemon memory; random 128-bit id in the loopback URL given to ZeroPlay | local processes on the Pi (loopback only) until revoked |
 
@@ -49,9 +50,14 @@ and tested).
 
 ## Known limitations
 
-- Plain HTTP on the LAN: anyone who can sniff the Wi-Fi can steal a session cookie. Use WPA2/3,
-  or front Zeropfin with a TLS proxy (cookies get `Secure` when the proxy on 127.0.0.1 sends
-  `X-Forwarded-Proto: https`).
+- Without HTTPS, anyone who can sniff the LAN can steal a session cookie. Configure HTTPS
+  (`tls_cert_file`, `tls_key_file`, `tls_server_name`; [ADR 0008](adr/0008-https-remote.md)):
+  the listener then speaks only TLS 1.3/1.2 with AEAD ciphers, cookies get `Secure`, and POSTs
+  need an `https://` Origin. A bad HTTPS setup stops the daemon instead of falling back to plain
+  HTTP. Cookies also get `Secure` behind a TLS proxy on 127.0.0.1 that sends
+  `X-Forwarded-Proto: https`.
+- HTTPS does not change who may connect: the private-address filter, Host check, pairing and
+  CSRF rules all still apply.
 - `pairing_show_on_display = true` lets anyone in the room pair. Set it to `false` to require
   `zeropfin pair` over SSH.
 - The pairing code appears in the journal (by design, for headless setups).

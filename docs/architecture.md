@@ -5,7 +5,7 @@ A phone browser is the remote; the Pi fetches and plays the media itself through
 
 ```text
 Safari (static HTML/CSS/JS, same origin)
-   │  HTTP :8080 — pairing cookie + CSRF; JSON; polling
+   │  HTTP :8080, or HTTPS only (MHD + GnuTLS) — pairing cookie + CSRF; JSON; polling
    ▼
 zeropfin daemon (C11) ─────────────── Jellyfin REST (libcurl, MediaBrowser Authorization header)
    │  http.c  LAN listener (1 MHD event thread, suspend/resume)          ▲

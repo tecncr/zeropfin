@@ -27,6 +27,8 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(MHD REQUIRED IMPORTED_TARGET libmicrohttpd>=0.9.75)
 pkg_check_modules(CURL REQUIRED IMPORTED_TARGET libcurl>=7.74)
 pkg_check_modules(CJSON REQUIRED IMPORTED_TARGET libcjson>=1.7.14)
+# GnuTLS: already libmicrohttpd's TLS backend; used directly only to check the HTTPS certificate.
+pkg_check_modules(GNUTLS REQUIRED IMPORTED_TARGET gnutls>=3.6)
 find_package(Threads REQUIRED)
 
 set(ZF_WARN -Wall -Wextra -Wpedantic -Wshadow -Wformat=2 -Wformat-truncation=2
@@ -68,6 +70,7 @@ add_library(zfcore STATIC
   src/reporter.c
   src/relay.c
   src/workers.c
+  src/tls.c
   src/http.c
   src/api.c
   src/ctl.c
@@ -75,7 +78,7 @@ add_library(zfcore STATIC
   src/app.c
 )
 target_include_directories(zfcore PUBLIC src ${CMAKE_BINARY_DIR}/generated)
-target_link_libraries(zfcore PUBLIC PkgConfig::MHD PkgConfig::CURL PkgConfig::CJSON Threads::Threads m)
+target_link_libraries(zfcore PUBLIC PkgConfig::MHD PkgConfig::CURL PkgConfig::CJSON PkgConfig::GNUTLS Threads::Threads m)
 
 add_executable(zeropfin src/main.c)
 target_link_libraries(zeropfin PRIVATE zfcore)

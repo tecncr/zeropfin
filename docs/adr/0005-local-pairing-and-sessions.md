@@ -10,7 +10,8 @@ Status: accepted (2026-11-18)
   UI are shown on the TV through ZeroPlay's `osd` command (configurable) and logged to the journal.
   Anyone who can see the TV can pair: that is the accepted trust model for a living-room device.
 - Sessions: 256-bit random cookie `zf_session` (HttpOnly, SameSite=Strict, Path=/, 30 days,
-  `Secure` when a local TLS proxy sets `X-Forwarded-Proto: https`). Only SHA-256 hashes persist in
+  `Secure` over HTTPS ([ADR 0008](0008-https-remote.md)) or when a local TLS proxy sets
+  `X-Forwarded-Proto: https`). Only SHA-256 hashes persist in
   `/var/lib/zeropfin/sessions.json`, written only on pair/logout/revoke. Max 32 sessions.
 - State-changing requests need `Content-Type: application/json`, a matching `Origin` (when sent),
   and `X-CSRF-Token` equal to the session's CSRF token (not needed for the two pairing endpoints).

@@ -26,7 +26,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends cmake ninja-build pkg-config \
-            libmicrohttpd-dev libcurl4-openssl-dev libcjson-dev cppcheck python3-venv
+            libmicrohttpd-dev libgnutls28-dev libcurl4-openssl-dev libcjson-dev cppcheck python3-venv
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:

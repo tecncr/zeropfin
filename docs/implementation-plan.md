@@ -33,6 +33,10 @@ Legend: ✅ done and tested on host · 🟡 done, verified only in emulation/moc
 - ✅ GitHub Actions workflow (host tests, web, ARMv6 build, package, release); published 0.0.1
 - ✅ Real iPhone Safari (WebKit): web remote works against the Pi 1B (owner, Zeropfin 0.0.1)
 
+## Slice 5 — HTTPS remote ✅ (host) / 🟡 (Pi)
+- ✅ Optional HTTPS via libmicrohttpd + GnuTLS (`tls_cert_file`, `tls_key_file`, `tls_server_name`); startup refuses bad setups; Secure cookie, https-only Origin; integration-tested with generated certificates (ADR 0008)
+- ⬜ TLS handshake cost and polling latency on the Pi 1B with iPhone Safari
+
 ## Next milestones
 1. Run the hardware checklist (`docs/hardware-test-report.md`) on the 256 MiB Pi 1B; fill `docs/hardware.md`.
 2. Upstream the ZeroPlay control-mode extensions (or keep the fork) after Pi validation.

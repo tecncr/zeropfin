@@ -2,6 +2,7 @@
 #ifndef ZF_APP_H
 #define ZF_APP_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "auth.h"
@@ -27,6 +28,8 @@ typedef struct zf_app {
     struct zf_http *http;
     struct zf_ctl *ctl;
     int64_t started_mono;
+    bool tls;              /* remote served over HTTPS (set by zf_http_start) */
+    int64_t tls_not_after; /* certificate expiry, Unix seconds */
 } zf_app;
 
 /* Run the daemon until SIGINT/SIGTERM. Returns a process exit code. */

@@ -15,11 +15,13 @@
 
 #include "api.h"
 #include "netfilter.h"
+#include "tls.h"
 
 struct zf_http {
     zf_app *app;
     struct MHD_Daemon *d;
     uint16_t port;
+    zf_tls_material tls; /* kept for the daemon's lifetime, key wiped on stop */
 };
 
 static const char CSP[] = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
@@ -349,6 +351,22 @@ zf_http *zf_http_start(zf_app *app)
         return NULL;
     h->app = app;
     unsigned flags = MHD_USE_INTERNAL_POLLING_THREAD | MHD_ALLOW_SUSPEND_RESUME | MHD_USE_ITC | MHD_USE_ERROR_LOG;
+    bool tls = zf_config_tls(&app->cfg);
+    if (tls) {
+        /* Never fall back to plain HTTP when HTTPS was asked for. */
+        char err[320];
+        if (MHD_is_feature_supported(MHD_FEATURE_TLS) != MHD_YES) {
+            LOGE("HTTPS is configured but this libmicrohttpd was built without TLS support");
+            free(h);
+            return NULL;
+        }
+        if (zf_tls_load(&app->cfg, &h->tls, err, sizeof err) < 0) {
+            LOGE("HTTPS: %s", err);
+            free(h);
+            return NULL;
+        }
+        flags |= MHD_USE_TLS;
+    }
 #ifdef __linux__
     flags |= MHD_USE_EPOLL;
 #endif
@@ -371,7 +389,7 @@ zf_http *zf_http_start(zf_app *app)
         free(h);
         return NULL;
     }
-    struct MHD_OptionItem opts[] = {
+    struct MHD_OptionItem opts[11] = {
         {MHD_OPTION_SOCK_ADDR, 0, &ss},
         {MHD_OPTION_CONNECTION_LIMIT, 64, NULL},
         {MHD_OPTION_PER_IP_CONNECTION_LIMIT, 16, NULL},
@@ -379,8 +397,17 @@ zf_http *zf_http_start(zf_app *app)
         {MHD_OPTION_CONNECTION_MEMORY_LIMIT, 32 * 1024, NULL},
         {MHD_OPTION_NOTIFY_COMPLETED, (intptr_t)completed, NULL},
         {MHD_OPTION_EXTERNAL_LOGGER, (intptr_t)zf_mhd_logger, NULL},
-        {MHD_OPTION_END, 0, NULL},
     };
+    int nopt = 7;
+    if (tls) {
+        opts[nopt++] = (struct MHD_OptionItem){MHD_OPTION_HTTPS_MEM_CERT, 0, h->tls.cert_pem};
+        opts[nopt++] = (struct MHD_OptionItem){MHD_OPTION_HTTPS_MEM_KEY, 0, h->tls.key_pem};
+        opts[nopt++] = (struct MHD_OptionItem){MHD_OPTION_HTTPS_PRIORITIES, 0, (void *)(uintptr_t)ZF_TLS_PRIORITIES};
+    }
+    opts[nopt] = (struct MHD_OptionItem){MHD_OPTION_END, 0, NULL};
+    /* Set before the first request can arrive (Secure cookie, Origin rule). */
+    app->tls = tls;
+    app->tls_not_after = h->tls.not_after;
     h->d =
         MHD_start_daemon(flags, app->cfg.listen_port, NULL, NULL, handler, h, MHD_OPTION_ARRAY, opts, MHD_OPTION_END);
     if (!h->d && (flags & MHD_USE_DUAL_STACK)) {
@@ -395,12 +422,18 @@ zf_http *zf_http_start(zf_app *app)
     }
     if (!h->d) {
         LOGE("could not listen on %s port %u: %s", addr, (unsigned)app->cfg.listen_port, strerror(errno));
+        app->tls = false;
+        zf_tls_free(&h->tls);
         free(h);
         return NULL;
     }
     const union MHD_DaemonInfo *di = MHD_get_daemon_info(h->d, MHD_DAEMON_INFO_BIND_PORT);
     h->port = di ? di->port : app->cfg.listen_port;
-    LOGI("remote control listening on %s port %u", addr, (unsigned)h->port);
+    if (tls)
+        LOGI("remote control listening on %s port %u: https://%s:%u/", addr, (unsigned)h->port,
+             app->cfg.tls_server_name, (unsigned)h->port);
+    else
+        LOGI("remote control listening on %s port %u (plain HTTP)", addr, (unsigned)h->port);
     return h;
 }
 
@@ -424,5 +457,6 @@ void zf_http_stop(zf_http *h)
         return;
     if (h->d)
         MHD_stop_daemon(h->d);
+    zf_tls_free(&h->tls);
     free(h);
 }

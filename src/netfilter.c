@@ -166,20 +166,22 @@ bool zf_host_allowed(const char *host_header, const char *hostname, const zf_con
         if (zf_fmt(local, sizeof local, "%s.local", hostname) == 0 && !strcasecmp(h, local))
             return true;
     }
+    if (cfg && cfg->tls_server_name[0] && !strcasecmp(h, cfg->tls_server_name))
+        return true;
     for (int i = 0; cfg && i < cfg->n_allowed_hosts; i++)
         if (!strcasecmp(h, cfg->allowed_hosts[i]))
             return true;
     return false;
 }
 
-bool zf_origin_allowed(const char *origin, const char *host_header)
+bool zf_origin_allowed(const char *origin, const char *host_header, bool https)
 {
     if (!origin)
         return true;
     if (!host_header)
         return false;
     const char *rest;
-    if (!strncasecmp(origin, "http://", 7))
+    if (!https && !strncasecmp(origin, "http://", 7))
         rest = origin + 7;
     else if (!strncasecmp(origin, "https://", 8))
         rest = origin + 8;

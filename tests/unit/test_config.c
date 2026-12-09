@@ -66,6 +66,45 @@ static void parse_errors(void)
     }
 }
 
+static void tls_keys(void)
+{
+    zf_config c;
+    zf_config_defaults(&c);
+    char err[160] = "";
+    ZT_CHECK(!zf_config_tls(&c));
+    ZT_EQ_INT(zf_config_parse(&c,
+                              "tls_cert_file = /etc/zeropfin/tls/fullchain.pem\n"
+                              "tls_key_file = /etc/zeropfin/tls/privkey.pem\n"
+                              "tls_server_name = TV.Example.org\n",
+                              err, sizeof err),
+              0);
+    ZT_CHECK(zf_config_tls(&c));
+    ZT_EQ_STR(c.tls_cert_file, "/etc/zeropfin/tls/fullchain.pem");
+    ZT_EQ_STR(c.tls_server_name, "tv.example.org"); /* stored lowercase */
+    /* An empty value turns a key off again (e.g. a later override). */
+    ZT_EQ_INT(zf_config_parse(&c, "tls_cert_file =\ntls_key_file =\ntls_server_name =\n", err, sizeof err), 0);
+    ZT_CHECK(!zf_config_tls(&c));
+
+    const char *bad[] = {
+        "tls_cert_file = cert.pem\n",          /* relative */
+        "tls_key_file = /etc/../key.pem\n",    /* dot-segment */
+        "tls_server_name = *.example.org\n",   /* wildcard: name the host itself */
+        "tls_server_name = tv.example.org.\n", /* trailing dot */
+        "tls_server_name = -tv.example.org\n",
+        "tls_server_name = tv-.example.org\n",
+        "tls_server_name = tv..example.org\n",
+        "tls_server_name = tv.example.org:8443\n",
+        "tls_server_name = https://tv.example.org\n",
+        "tls_server_name = tv_box.example.org\n",
+    };
+    for (size_t i = 0; i < sizeof bad / sizeof *bad; i++) {
+        zf_config_defaults(&c);
+        err[0] = '\0';
+        ZT_EQ_INT(zf_config_parse(&c, bad[i], err, sizeof err), -1);
+        ZT_CHECK(err[0] != '\0');
+    }
+}
+
 static void shipped_sample(void)
 {
     /* packaging/zeropfin.conf must stay valid for the installer. */
@@ -87,6 +126,7 @@ int main(void)
     ZT_RUN(defaults);
     ZT_RUN(parse_ok);
     ZT_RUN(parse_errors);
+    ZT_RUN(tls_keys);
     ZT_RUN(shipped_sample);
     ZT_DONE();
 }

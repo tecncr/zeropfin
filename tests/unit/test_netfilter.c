@@ -72,16 +72,25 @@ static void hosts(void)
     ZT_CHECK(!zf_host_allowed("", "raspberrypi", &c));
     ZT_CHECK(!zf_host_allowed("192.168.1.30:abc", "raspberrypi", &c));
     ZT_CHECK(!zf_host_allowed("[zz::1]", "raspberrypi", &c));
+    /* tls_server_name is an accepted Host name. */
+    ZT_CHECK(!zf_host_allowed("tv.example.org:8443", "raspberrypi", &c));
+    zf_strcpy(c.tls_server_name, sizeof c.tls_server_name, "tv.example.org");
+    ZT_CHECK(zf_host_allowed("TV.example.org:8443", "raspberrypi", &c));
+    ZT_CHECK(!zf_host_allowed("tv.example.org.evil.com", "raspberrypi", &c));
 }
 
 static void origins(void)
 {
-    ZT_CHECK(zf_origin_allowed(NULL, "192.168.1.30:8080"));
-    ZT_CHECK(zf_origin_allowed("http://192.168.1.30:8080", "192.168.1.30:8080"));
-    ZT_CHECK(zf_origin_allowed("https://tv.lan", "tv.lan"));
-    ZT_CHECK(!zf_origin_allowed("http://evil.com", "192.168.1.30:8080"));
-    ZT_CHECK(!zf_origin_allowed("null", "192.168.1.30:8080"));
-    ZT_CHECK(!zf_origin_allowed("http://192.168.1.30:8081", "192.168.1.30:8080"));
+    ZT_CHECK(zf_origin_allowed(NULL, "192.168.1.30:8080", false));
+    ZT_CHECK(zf_origin_allowed("http://192.168.1.30:8080", "192.168.1.30:8080", false));
+    ZT_CHECK(zf_origin_allowed("https://tv.lan", "tv.lan", false));
+    ZT_CHECK(!zf_origin_allowed("http://evil.com", "192.168.1.30:8080", false));
+    ZT_CHECK(!zf_origin_allowed("null", "192.168.1.30:8080", false));
+    ZT_CHECK(!zf_origin_allowed("http://192.168.1.30:8081", "192.168.1.30:8080", false));
+    /* Served over HTTPS: only an https:// origin for the same host. */
+    ZT_CHECK(zf_origin_allowed("https://tv.example.org:8443", "tv.example.org:8443", true));
+    ZT_CHECK(!zf_origin_allowed("http://tv.example.org:8443", "tv.example.org:8443", true));
+    ZT_CHECK(zf_origin_allowed(NULL, "tv.example.org:8443", true));
 }
 
 int main(void)

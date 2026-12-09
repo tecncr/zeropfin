@@ -48,10 +48,11 @@ sudo ./setup.sh                      # apt-get install ./zeropfin_<version>_armh
 sudo -u zeropfin zeropfin setup        # Jellyfin URL + account; stores only a token
 ```
 Then open `http://<pi>.local:8080/` in Safari and pair (**Show code on TV**, or
-`sudo -u zeropfin zeropfin pair`). Details: [docs/deployment.md](docs/deployment.md).
+`sudo -u zeropfin zeropfin pair`). For HTTPS with your own certificate, set `tls_cert_file`,
+`tls_key_file` and `tls_server_name` ([docs/deployment.md](docs/deployment.md#https)).
 
 ## Build from source (developer machine)
-Requirements: CMake ≥ 3.25, a C11 compiler, `libmicrohttpd`, `libcurl` and `cJSON` dev packages;
+Requirements: CMake ≥ 3.25, a C11 compiler, `libmicrohttpd`, GnuTLS, `libcurl` and `cJSON` dev packages;
 Node ≥ 22 with pnpm for the web UI; podman (or docker) with qemu-user binfmt for the ARMv6 build.
 ```sh
 cmake -S . -B build -G Ninja && cmake --build build && ctest --test-dir build --output-on-failure
@@ -70,8 +71,9 @@ subtitles, HEVC/AV1/VP9, 10-bit H.264, live TV and HLS are not supported. Large 
 limited by the Pi 1's 100 Mbit Ethernet / USB bus; measure on your hardware.
 
 ## Security notes
-LAN appliance: never expose it to the Internet. Plain HTTP on the LAN means Wi-Fi sniffers could
-steal a session cookie; use WPA2/3 or a TLS reverse proxy. See [docs/security.md](docs/security.md).
+LAN appliance: never expose it to the Internet. Over plain HTTP, anyone who can sniff the LAN could
+steal a session cookie; enable HTTPS (built in, [ADR 0008](docs/adr/0008-https-remote.md)). See
+[docs/security.md](docs/security.md).
 
 ## Docs
 [Architecture](docs/architecture.md) · [API](docs/api.md) · [Security](docs/security.md) ·

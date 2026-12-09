@@ -23,7 +23,7 @@ if echo "$attrs" | grep -q 'Tag_Advanced_SIMD_arch: NEON'; then fail "NEON requi
 if echo "$attrs" | grep -Eq 'Tag_FP_arch: (VFPv3|VFPv4|FP for ARMv8)'; then fail "FPU newer than VFPv2 required"; fi
 
 echo "NEEDED:"; echo "$dyn" | awk '/NEEDED/ {print "  " $NF}'
-allowed='^\[(libmicrohttpd\.so\.12|libcurl\.so\.4|libcjson\.so\.1|libc\.so\.6|libm\.so\.6|ld-linux-armhf\.so\.3)\]$'
+allowed='^\[(libmicrohttpd\.so\.12|libgnutls\.so\.30|libcurl\.so\.4|libcjson\.so\.1|libc\.so\.6|libm\.so\.6|ld-linux-armhf\.so\.3)\]$'
 [ "$any_deps" = 1 ] && { echo "ELF check passed: ARMv6 hard-float ($(basename "$bin"))"; exit 0; }
 for lib in $(echo "$dyn" | awk '/NEEDED/ {print $NF}'); do
   [[ "$lib" =~ $allowed ]] || fail "unexpected dependency $lib"

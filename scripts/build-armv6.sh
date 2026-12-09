@@ -72,7 +72,7 @@ build_image() {
     fpr=\$(gpg --show-keys --with-colons /tmp/raspbian.gpg | awk -F: '/^fpr/ {print \$10; exit}')
     [ \"\$fpr\" = '$KEY_FPR' ] || { echo \"unexpected Raspbian key fingerprint \$fpr\" >&2; exit 1; }
     mmdebstrap --mode=root --arch=armhf --variant=apt --keyring=/tmp/raspbian.gpg \
-      --include=build-essential,cmake,ninja-build,pkg-config,file,binutils,ca-certificates,python3,libmicrohttpd-dev,libcurl4-openssl-dev,libcjson-dev,libavformat-dev,libavcodec-dev,libavutil-dev,libswresample-dev,libswscale-dev,libdrm-dev,libasound2-dev,libfreetype-dev \
+      --include=build-essential,cmake,ninja-build,pkg-config,file,binutils,ca-certificates,python3,libmicrohttpd-dev,libgnutls28-dev,libcurl4-openssl-dev,libcjson-dev,libavformat-dev,libavcodec-dev,libavutil-dev,libswresample-dev,libswscale-dev,libdrm-dev,libasound2-dev,libfreetype-dev \
       '$SUITE' /out/rootfs.tar '$MIRROR'
   "
   [ -s "$tmp/rootfs.tar" ] || { echo "error: bootstrap produced no rootfs" >&2; exit 1; }

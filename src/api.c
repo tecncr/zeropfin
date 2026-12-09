@@ -812,7 +812,7 @@ static bool post_preconditions(zf_req *r)
         zf_req_set_error(r, 415, "unsupported_media_type", "Content-Type must be application/json.", false);
         return false;
     }
-    if (!zf_origin_allowed(zf_req_header(r, "Origin"), zf_req_header(r, "Host"))) {
+    if (!zf_origin_allowed(zf_req_header(r, "Origin"), zf_req_header(r, "Host"), r->app->tls)) {
         zf_req_set_error(r, 403, "bad_origin", "Cross-origin requests are not allowed.", false);
         return false;
     }
@@ -821,11 +821,12 @@ static bool post_preconditions(zf_req *r)
 
 static void set_session_cookie(zf_req *r, const char *token, int max_age)
 {
-    /* Secure only when a TLS-terminating proxy on this host says so. */
+    /* Secure when we serve HTTPS ourselves, or when a TLS-terminating proxy
+     * on this host says so. */
     const char *xfp = zf_req_header(r, "X-Forwarded-Proto");
     const union MHD_ConnectionInfo *ci = MHD_get_connection_info(r->conn, MHD_CONNECTION_INFO_CLIENT_ADDRESS);
-    bool secure = false;
-    if (xfp && !strcasecmp(xfp, "https") && ci && ci->client_addr) {
+    bool secure = r->app->tls;
+    if (!secure && xfp && !strcasecmp(xfp, "https") && ci && ci->client_addr) {
         const struct sockaddr *sa = ci->client_addr;
         secure = zf_cidr_match(sa, "127.0.0.0/8") == 1 || zf_cidr_match(sa, "::1/128") == 1;
     }

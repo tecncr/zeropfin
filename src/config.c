@@ -47,6 +47,37 @@ bool zf_config_list_has(const char *list, int n, const char *v)
     return false;
 }
 
+bool zf_config_tls(const zf_config *c)
+{
+    return c->tls_cert_file[0] || c->tls_key_file[0] || c->tls_server_name[0];
+}
+
+/* DNS name: dot-separated labels of [a-z0-9-] (1-63 chars, no leading or
+ * trailing hyphen), stored lowercase. No wildcards or trailing dot. */
+static int set_dns_name(char *dst, size_t cap, const char *v)
+{
+    size_t n = strlen(v);
+    if (n == 0 || n >= cap || n > 253)
+        return -1;
+    size_t label = 0;
+    for (size_t i = 0; i < n; i++) {
+        unsigned char ch = (unsigned char)v[i];
+        if (ch == '.') {
+            if (label == 0 || v[i - 1] == '-')
+                return -1;
+            label = 0;
+            continue;
+        }
+        if (!(isalnum(ch) || ch == '-') || (ch == '-' && label == 0) || ++label > 63)
+            return -1;
+    }
+    if (label == 0 || v[n - 1] == '-')
+        return -1;
+    for (size_t i = 0; i <= n; i++)
+        dst[i] = (char)tolower((unsigned char)v[i]);
+    return 0;
+}
+
 static char *trim(char *s)
 {
     while (isspace((unsigned char)*s))
@@ -197,6 +228,15 @@ int zf_config_parse(zf_config *c, const char *text, char *err, size_t errcap)
             } else if (!strcmp(k, "listen_port")) {
                 bad = parse_int(v, 1, 65535, &n) < 0;
                 c->listen_port = (uint16_t)n;
+            } else if (!strcmp(k, "tls_cert_file")) {
+                c->tls_cert_file[0] = '\0';
+                bad = *v && set_path(c->tls_cert_file, sizeof c->tls_cert_file, v) < 0;
+            } else if (!strcmp(k, "tls_key_file")) {
+                c->tls_key_file[0] = '\0';
+                bad = *v && set_path(c->tls_key_file, sizeof c->tls_key_file, v) < 0;
+            } else if (!strcmp(k, "tls_server_name")) {
+                c->tls_server_name[0] = '\0';
+                bad = *v && set_dns_name(c->tls_server_name, sizeof c->tls_server_name, v) < 0;
             } else if (!strcmp(k, "relay_port")) {
                 bad = parse_int(v, 0, 65535, &n) < 0;
                 c->relay_port = (uint16_t)n;

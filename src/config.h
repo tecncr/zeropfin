@@ -23,6 +23,11 @@ typedef struct {
     int n_allowed_networks;
     bool allow_any_client_address; /* dangerous: disables the private-address filter */
 
+    /* Optional HTTPS for the remote: all three set, or none (plain HTTP). */
+    char tls_cert_file[256];   /* PEM: server certificate, then any intermediates */
+    char tls_key_file[256];    /* PEM: unencrypted private key, not readable by others */
+    char tls_server_name[254]; /* FQDN browsers use; must be covered by the certificate */
+
     /* Loopback media relay (never bound to anything but 127.0.0.1) */
     uint16_t relay_port; /* 0 = kernel-assigned ephemeral port */
 
@@ -65,6 +70,8 @@ int zf_config_parse(zf_config *c, const char *text, char *err, size_t errcap);
 /* Load file if it exists (missing file = defaults). Applies systemd
  * STATE_DIRECTORY / RUNTIME_DIRECTORY environment overrides afterwards. */
 int zf_config_load(zf_config *c, const char *path, char *err, size_t errcap);
+/* True when any tls_* key is set (HTTPS requested). */
+bool zf_config_tls(const zf_config *c);
 /* Case-insensitive membership in a ZF_MAX_LIST x 16 token table (pass &table[0][0]). */
 bool zf_config_list_has(const char *list, int n, const char *v);
 
